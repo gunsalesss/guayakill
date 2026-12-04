@@ -274,11 +274,11 @@ export function ExpenseSheet({ target: ref, onClose }: { target: Extract<DetailR
       onClose={onClose}
       footer={<Footer isNew={!existing} canSave={canSave} onSave={save} onDelete={remove} />}
     >
-      <Field label="Concepte">
-        <input autoFocus={!existing} value={draft.concept} onChange={(e) => setDraft({ ...draft, concept: e.target.value })} placeholder="Ex.: Caixes de cartró" />
-      </Field>
       <Field label="Import (€)">
-        <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" />
+        <input className="amount-input" autoFocus={!existing} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" />
+      </Field>
+      <Field label="Concepte">
+        <input value={draft.concept} onChange={(e) => setDraft({ ...draft, concept: e.target.value })} placeholder="Ex.: Caixes de cartró" />
       </Field>
       <div className="field">
         <span className="field-label">Qui ha pagat</span>

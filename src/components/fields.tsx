@@ -119,14 +119,9 @@ export function ExpensesEditor({
         </ul>
       )}
       <div className="expense-form">
-        <input
-          placeholder="Concepte (opcional)"
-          aria-label="Concepte del cost"
-          value={concept}
-          onChange={(e) => setConcept(e.target.value)}
-        />
         <div className="expense-form-row">
           <input
+            className="amount-input"
             inputMode="decimal"
             placeholder="0,00 €"
             aria-label="Import del cost"
@@ -141,6 +136,15 @@ export function ExpensesEditor({
               </option>
             ))}
           </select>
+        </div>
+        <div className="expense-form-row">
+          <input
+            placeholder="Concepte (opcional)"
+            aria-label="Concepte del cost"
+            value={concept}
+            onChange={(e) => setConcept(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && add()}
+          />
           <button type="button" className="btn small" disabled={!valid} onClick={add}>
             Afegir
           </button>
