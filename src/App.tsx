@@ -134,7 +134,7 @@ function Shell({ user }: { user: User }) {
         <nav className="bottom-nav" aria-label="Seccions">
           <div className="nav-brand" aria-hidden>
             <img src="/icon.svg" alt="" width={36} height={36} />
-            <span>Mudança</span>
+            <span>Guayakill</span>
           </div>
           {TABS.map(({ id, label, icon: Icon }) => (
             <a key={id} href={`#${id}`} className={tab === id ? 'active' : ''} aria-current={tab === id ? 'page' : undefined}>
