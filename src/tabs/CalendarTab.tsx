@@ -59,6 +59,14 @@ function MonthGrid({
                 <i key={e.key} style={{ background: e.color }} />
               ))}
             </span>
+            <span className="day-titles" aria-hidden>
+              {list.slice(0, 3).map((e) => (
+                <span key={e.key} className={e.done ? 'done' : ''} style={{ ['--c' as string]: e.color }}>
+                  {e.start && <b>{e.start}</b>} {e.title}
+                </span>
+              ))}
+              {list.length > 3 && <span className="more">+{list.length - 3} més</span>}
+            </span>
           </button>
         )
       })}
@@ -125,7 +133,8 @@ export function CalendarTab({ user }: { user: User }) {
           <Gear size={20} />
         </button>
       </TopBar>
-      <main className="content">
+      <main className="content cal-layout">
+        <div className="cal-month">
         {left >= 0 && (
           <p className="move-banner">
             {left === 0 ? 'Avui és el dia de la mudança!' : `Mudança: ${longDay(settings.moveDate)}`}
@@ -150,7 +159,9 @@ export function CalendarTab({ user }: { user: User }) {
             onSelect={setSelected}
           />
         </section>
+        </div>
 
+        <div className="cal-agenda">
         <div className="section-head">
           <h2>{selected ? longDay(selected) : 'Pendents'}</h2>
           {selected ? (
@@ -179,6 +190,7 @@ export function CalendarTab({ user }: { user: User }) {
             </ul>
           </section>
         ))}
+        </div>
       </main>
       <Fab label="Nou esdeveniment" onClick={() => ui.open({ type: 'event', date: selected ?? undefined })} />
     </>

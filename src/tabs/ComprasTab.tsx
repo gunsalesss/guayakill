@@ -78,16 +78,22 @@ export function ComprasTab() {
           onChange={setFilter}
           options={[{ id: 'all', label: 'Tot' }, ...PURCHASE_CATEGORIES]}
         />
+        <div className="two-col">
+        <section>
         <div className="section-head">
           <h2>Per comprar</h2>
           <span className="muted small">{toBuy.length}</span>
         </div>
         {toBuy.length ? render(toBuy) : <p className="empty">Res pendent de comprar.</p>}
+        </section>
+        <section>
         <div className="section-head">
           <h2>Comprat</h2>
           <span className="muted small">{bought.length}</span>
         </div>
         {bought.length ? render(bought) : <p className="empty">Encara no has marcat res com a comprat.</p>}
+        </section>
+        </div>
         <p className="hint muted small">Les dates d’entrega i de muntatge surten al calendari.</p>
       </main>
       <Fab label="Nova compra" onClick={() => ui.open({ type: 'purchase' })} />

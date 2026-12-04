@@ -114,7 +114,8 @@ export function Segmented<T extends string>({
 export function Fab({ onClick, label }: { onClick(): void; label: string }) {
   return (
     <button className="fab" onClick={onClick} aria-label={label}>
-      <span aria-hidden>+</span>
+      <span aria-hidden className="fab-plus">+</span>
+      <span aria-hidden className="fab-label">{label}</span>
     </button>
   )
 }
