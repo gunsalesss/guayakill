@@ -1,5 +1,8 @@
 import type { Gestio, MoveEvent, Purchase, Settings, Task } from './types'
 
+/** Gestió per a les tasques que no encaixen enlloc més; sempre va l'última. */
+export const ALTRES_GESTIO: Gestio = { id: 'altres', name: 'Altres', color: '#64748b', order: 99 }
+
 /** Dades inicials de la mudança (desembre de 2026). */
 export const seedSettings: Settings = {
   people: { p1: 'Persona 1', p2: 'Persona 2' },
@@ -12,6 +15,7 @@ export const seedGestions: Gestio[] = [
   { id: 'internet', name: 'Internet i telèfon', color: '#8a63d2', order: 3 },
   { id: 'mudanca', name: 'Mudança', color: '#d1553b', order: 4 },
   { id: 'padro', name: 'Padró', provider: 'Ajuntament', color: '#2f9e6e', order: 5 },
+  ALTRES_GESTIO,
 ]
 
 export const seedTasks: Task[] = [

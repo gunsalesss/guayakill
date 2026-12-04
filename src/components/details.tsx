@@ -158,7 +158,14 @@ export function PurchaseSheet({ target: ref, onClose }: { target: Extract<Detail
   const existing = ref.id ? store.purchases.find((p) => p.id === ref.id) : undefined
   const isNew = !existing
   const [draft, setDraft] = useState<Purchase>(
-    () => existing ?? { id: newId('purchases'), name: '', category: 'electro', bought: false, createdAt: Date.now() },
+    () =>
+      existing ?? {
+        id: newId('purchases'),
+        name: '',
+        category: ref.category ?? 'electro',
+        bought: false,
+        createdAt: Date.now(),
+      },
   )
   const exp = useItemExpenses('purchase', draft.id, isNew)
   const set = (p: Partial<Purchase>) => setDraft((d) => ({ ...d, ...p }))

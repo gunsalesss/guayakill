@@ -2,6 +2,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDocs,
   onSnapshot,
   runTransaction,
   setDoc,
@@ -11,7 +12,7 @@ import {
 } from 'firebase/firestore'
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { db } from './firebase'
-import { seedEvents, seedGestions, seedPurchases, seedSettings, seedTasks } from './seed'
+import { ALTRES_GESTIO, seedEvents, seedGestions, seedPurchases, seedSettings, seedTasks } from './seed'
 import type { Expense, Gestio, MoveEvent, Purchase, RefType, Settings, Task, TaskStatus } from './types'
 
 export interface Data {
@@ -53,6 +54,24 @@ async function seedIfEmpty() {
   })
 }
 
+/**
+ * Canvis a les dades d'una mudança que ja s'havia començat. Cadascun s'aplica una sola
+ * vegada (queda apuntat a meta/migrations), així si després s'esborra el que crea no torna.
+ */
+async function migrate() {
+  const ref = doc(db, 'meta', 'migrations')
+  // Si algú ja havia creat a mà una gestió «Altres», no se'n fa una altra.
+  const names = (await getDocs(collection(db, 'gestions'))).docs.map((d) => String(d.get('name')).trim().toLowerCase())
+  await runTransaction(db, async (tx) => {
+    const done = (await tx.get(ref)).data() ?? {}
+    if (done.gestioAltres) return
+    const altres = doc(db, 'gestions', ALTRES_GESTIO.id)
+    const exists = (await tx.get(altres)).exists() || names.includes('altres')
+    if (!exists) tx.set(altres, withoutId(ALTRES_GESTIO))
+    tx.set(ref, { gestioAltres: Date.now() }, { merge: true })
+  })
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings | null>(null)
   const [cols, setCols] = useState<Partial<Record<ColName, unknown[]>>>({})
@@ -62,6 +81,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     let cancelled = false
     const unsubs: (() => void)[] = []
     seedIfEmpty()
+      // Si falla (p. ex. sense connexió) ja es farà la propera vegada; no ha d'impedir obrir l'app.
+      .then(() => migrate().catch((e) => console.warn('Migració pendent:', e)))
       .catch((e: FirestoreError) => !cancelled && setError(e))
       .finally(() => {
         if (cancelled) return

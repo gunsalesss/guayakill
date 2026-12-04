@@ -96,7 +96,11 @@ export function ComprasTab() {
         </div>
         <p className="hint muted small">Les dates d’entrega i de muntatge surten al calendari.</p>
       </main>
-      <Fab label="Nova compra" onClick={() => ui.open({ type: 'purchase' })} />
+      <Fab
+        label="Nova compra"
+        // Des d'una pestanya de categoria, la compra nova ja surt amb aquesta categoria.
+        onClick={() => ui.open({ type: 'purchase', category: filter === 'all' ? undefined : filter })}
+      />
     </>
   )
 }

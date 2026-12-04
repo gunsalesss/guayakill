@@ -79,6 +79,6 @@ export interface Expense {
 
 export type DetailRef =
   | { type: 'task'; id?: string; gestioId?: string; status?: TaskStatus }
-  | { type: 'purchase'; id?: string }
+  | { type: 'purchase'; id?: string; category?: PurchaseCategory }
   | { type: 'event'; id?: string; date?: string }
   | { type: 'expense'; id?: string }
