@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { parseAmount, whenError } from '../lib/format'
 import {
   deleteExpense,
   deleteWithExpenses,
@@ -30,6 +31,7 @@ function useItemExpenses(refType: RefType, refId: string, isNew: boolean) {
   const { expenses } = useStore()
   const [pending, setPending] = useState<Expense[]>([])
   const draftRef = useRef<ExpenseDraftHandle>(null)
+  const [invalid, setInvalid] = useState(false)
   const items = isNew ? pending : expenses.filter((e) => e.refType === refType && e.refId === refId)
   const make = (e: NewExpense): Expense => ({ ...e, id: newId('expenses'), refType, refId, createdAt: Date.now() })
   return {
@@ -39,8 +41,11 @@ function useItemExpenses(refType: RefType, refId: string, isNew: boolean) {
         onAdd={(e) => (isNew ? setPending((p) => [...p, make(e)]) : saveExpense(make(e)))}
         onDelete={(id) => (isNew ? setPending((p) => p.filter((x) => x.id !== id)) : deleteExpense(id))}
         draftRef={draftRef}
+        onInvalidChange={setInvalid}
       />
     ),
+    /** L'import del cost escrit no té un format vàlid: no es pot desar. */
+    invalid,
     /**
      * Desa els costos pendents i el que hi hagi escrit sense afegir.
      * Cal cridar-la abans de tancar la fitxa: recull les dades a l'instant.
@@ -95,7 +100,7 @@ export function TaskSheet({ target: ref, onClose }: { target: Extract<DetailRef,
   )
   const exp = useItemExpenses('task', draft.id, isNew)
   const set = (p: Partial<Task>) => setDraft((d) => ({ ...d, ...p }))
-  const canSave = draft.title.trim() !== '' && !!draft.gestioId
+  const canSave = draft.title.trim() !== '' && !!draft.gestioId && !whenError(draft) && !exp.invalid
 
   async function save() {
     const savingCosts = exp.flush()
@@ -157,7 +162,8 @@ export function PurchaseSheet({ target: ref, onClose }: { target: Extract<Detail
   )
   const exp = useItemExpenses('purchase', draft.id, isNew)
   const set = (p: Partial<Purchase>) => setDraft((d) => ({ ...d, ...p }))
-  const canSave = draft.name.trim() !== ''
+  const canSave =
+    draft.name.trim() !== '' && !whenError(draft.delivery ?? {}) && !whenError(draft.assembly ?? {}) && !exp.invalid
 
   async function save() {
     const savingCosts = exp.flush()
@@ -215,7 +221,7 @@ export function EventSheet({ target: ref, onClose }: { target: Extract<DetailRef
   const [draft, setDraft] = useState<MoveEvent>(() => existing ?? { id: newId('events'), title: '', date: ref.date })
   const exp = useItemExpenses('event', draft.id, isNew)
   const set = (p: Partial<MoveEvent>) => setDraft((d) => ({ ...d, ...p }))
-  const canSave = draft.title.trim() !== '' && !!draft.date
+  const canSave = draft.title.trim() !== '' && !!draft.date && !whenError(draft) && !exp.invalid
 
   async function save() {
     const savingCosts = exp.flush()
@@ -265,12 +271,13 @@ export function ExpenseSheet({ target: ref, onClose }: { target: Extract<DetailR
       existing ?? { id: newId('expenses'), amount: 0, concept: '', paidBy: 'p1', refType: 'none', createdAt: Date.now() },
   )
   const [amount, setAmount] = useState(existing ? String(existing.amount).replace('.', ',') : '')
-  const parsed = Number(amount.replace(',', '.'))
-  const canSave = draft.concept.trim() !== '' && Number.isFinite(parsed) && parsed > 0
+  const parsed = parseAmount(amount)
+  const canSave = draft.concept.trim() !== '' && parsed.value !== undefined
 
   async function save() {
+    if (parsed.value === undefined) return
     onClose()
-    await saveExpense({ ...draft, concept: draft.concept.trim(), amount: Math.round(parsed * 100) / 100 })
+    await saveExpense({ ...draft, concept: draft.concept.trim(), amount: parsed.value })
   }
   async function remove() {
     if (!confirm(`Vols eliminar la despesa «${draft.concept}»?`)) return
@@ -284,8 +291,16 @@ export function ExpenseSheet({ target: ref, onClose }: { target: Extract<DetailR
       onClose={onClose}
       footer={<Footer isNew={!existing} canSave={canSave} onSave={save} onDelete={remove} />}
     >
-      <Field label="Import (€)">
-        <input className="amount-input" autoFocus={!existing} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" />
+      <Field label="Import (€)" error={parsed.error ?? null}>
+        <input
+          className="amount-input"
+          autoFocus={!existing}
+          inputMode="decimal"
+          aria-invalid={!!parsed.error}
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          placeholder="0,00"
+        />
       </Field>
       <Field label="Concepte">
         <input value={draft.concept} onChange={(e) => setDraft({ ...draft, concept: e.target.value })} placeholder="Ex.: Caixes de cartró" />
