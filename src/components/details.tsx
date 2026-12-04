@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   deleteExpense,
   deleteWithExpenses,
@@ -19,10 +19,8 @@ import {
   type RefType,
   type Task,
 } from '../lib/types'
-import { ExpensesEditor, payerOptions, WhenFields } from './fields'
+import { ExpensesEditor, payerOptions, WhenFields, type ExpenseDraftHandle, type NewExpense } from './fields'
 import { Field, Segmented, Sheet } from './ui'
-
-type NewExpense = Omit<Expense, 'id' | 'refType' | 'refId' | 'createdAt'>
 
 /**
  * Costos d'un element: si l'element ja existeix es desen a l'instant;
@@ -31,6 +29,7 @@ type NewExpense = Omit<Expense, 'id' | 'refType' | 'refId' | 'createdAt'>
 function useItemExpenses(refType: RefType, refId: string, isNew: boolean) {
   const { expenses } = useStore()
   const [pending, setPending] = useState<Expense[]>([])
+  const draftRef = useRef<ExpenseDraftHandle>(null)
   const items = isNew ? pending : expenses.filter((e) => e.refType === refType && e.refId === refId)
   const make = (e: NewExpense): Expense => ({ ...e, id: newId('expenses'), refType, refId, createdAt: Date.now() })
   return {
@@ -39,9 +38,17 @@ function useItemExpenses(refType: RefType, refId: string, isNew: boolean) {
         items={items}
         onAdd={(e) => (isNew ? setPending((p) => [...p, make(e)]) : saveExpense(make(e)))}
         onDelete={(id) => (isNew ? setPending((p) => p.filter((x) => x.id !== id)) : deleteExpense(id))}
+        draftRef={draftRef}
       />
     ),
-    flush: () => Promise.all(pending.map(saveExpense)),
+    /**
+     * Desa els costos pendents i el que hi hagi escrit sense afegir.
+     * Cal cridar-la abans de tancar la fitxa: recull les dades a l'instant.
+     */
+    flush: () => {
+      const typed = draftRef.current?.take()
+      return Promise.all([...pending, ...(typed ? [make(typed)] : [])].map(saveExpense))
+    },
   }
 }
 
@@ -91,9 +98,10 @@ export function TaskSheet({ target: ref, onClose }: { target: Extract<DetailRef,
   const canSave = draft.title.trim() !== '' && !!draft.gestioId
 
   async function save() {
+    const savingCosts = exp.flush()
     onClose()
     await saveTask({ ...draft, title: draft.title.trim() })
-    await exp.flush()
+    await savingCosts
   }
   async function remove() {
     if (!confirm(`Vols eliminar la tasca «${draft.title}» i els seus costos?`)) return
@@ -152,6 +160,7 @@ export function PurchaseSheet({ target: ref, onClose }: { target: Extract<Detail
   const canSave = draft.name.trim() !== ''
 
   async function save() {
+    const savingCosts = exp.flush()
     onClose()
     await savePurchase({
       ...draft,
@@ -159,7 +168,7 @@ export function PurchaseSheet({ target: ref, onClose }: { target: Extract<Detail
       delivery: draft.delivery?.date ? draft.delivery : undefined,
       assembly: draft.assembly?.date ? draft.assembly : undefined,
     })
-    await exp.flush()
+    await savingCosts
   }
   async function remove() {
     if (!confirm(`Vols eliminar «${draft.name}» i els seus costos?`)) return
@@ -209,9 +218,10 @@ export function EventSheet({ target: ref, onClose }: { target: Extract<DetailRef
   const canSave = draft.title.trim() !== '' && !!draft.date
 
   async function save() {
+    const savingCosts = exp.flush()
     onClose()
     await saveEvent({ ...draft, title: draft.title.trim() })
-    await exp.flush()
+    await savingCosts
   }
   async function remove() {
     if (!confirm(`Vols eliminar «${draft.title}» i els seus costos?`)) return
@@ -274,11 +284,11 @@ export function ExpenseSheet({ target: ref, onClose }: { target: Extract<DetailR
       onClose={onClose}
       footer={<Footer isNew={!existing} canSave={canSave} onSave={save} onDelete={remove} />}
     >
-      <Field label="Concepte">
-        <input autoFocus={!existing} value={draft.concept} onChange={(e) => setDraft({ ...draft, concept: e.target.value })} placeholder="Ex.: Caixes de cartró" />
-      </Field>
       <Field label="Import (€)">
-        <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" />
+        <input className="amount-input" autoFocus={!existing} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" />
+      </Field>
+      <Field label="Concepte">
+        <input value={draft.concept} onChange={(e) => setDraft({ ...draft, concept: e.target.value })} placeholder="Ex.: Caixes de cartró" />
       </Field>
       <div className="field">
         <span className="field-label">Qui ha pagat</span>
