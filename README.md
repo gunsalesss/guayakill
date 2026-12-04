@@ -44,7 +44,8 @@ Tests de la sincronització amb Google Calendar: `npm test`.
 
 ## Com es publica
 
-L'app és a **https://mudanca-guayakill.web.app** (projecte de Firebase `mudanca-guayakill`).
+L'app és a **https://guayakill.web.app** (lloc `guayakill` del projecte de Firebase `mudanca-guayakill`).
+L'adreça antiga, `mudanca-guayakill.web.app`, rep la mateixa versió i redirigeix a la nova.
 
 - **No es pot fer push directe a `main`**: cada canvi va en una branca (`feature/...`) i una PR.
 - A cada PR, el workflow **Check** (`.github/workflows/check.yml`) passa el lint, els tests i el build.
