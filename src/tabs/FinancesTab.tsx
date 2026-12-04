@@ -75,7 +75,8 @@ export function FinancesTab() {
           <Gear size={20} />
         </button>
       </TopBar>
-      <main className="content">
+      <main className="content fin-layout">
+        <div className="fin-top">
         <section className="card total-card">
           <span className="muted small">Total gastat</span>
           <strong className="total" data-testid="total">
@@ -84,6 +85,7 @@ export function FinancesTab() {
           <span className="muted small">{expenses.length} despeses</span>
         </section>
 
+        <div className="fin-payers">
         <div className="section-head">
           <h2>Qui ha pagat</h2>
         </div>
@@ -100,7 +102,11 @@ export function FinancesTab() {
             </div>
           ))}
         </section>
+        </div>
+        </div>
 
+        <div className="fin-bottom">
+        <div className="fin-breakdown">
         <div className="section-head">
           <h2>Desglossament</h2>
         </div>
@@ -131,9 +137,10 @@ export function FinancesTab() {
             ))}
           </section>
         )}
+        </div>
 
         {expenses.length > 0 && (
-          <>
+          <div className="fin-feed">
             <div className="section-head">
               <h2>Totes les despeses</h2>
             </div>
@@ -155,8 +162,9 @@ export function FinancesTab() {
                 )
               })}
             </ul>
-          </>
+          </div>
         )}
+        </div>
       </main>
       <Fab label="Nova despesa" onClick={() => ui.open({ type: 'expense' })} />
     </>
