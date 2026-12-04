@@ -7,6 +7,7 @@ import { entriesHash, syncCalendar, type SyncResult } from '../lib/calendarSync'
 import { auth, db, googleClientId, isDemo } from '../lib/firebase'
 import { createGoogleCalendarApi, getAccessToken } from '../lib/googleCalendar'
 import { downloadIcs } from '../lib/ics'
+import { ALTRES_GESTIO } from '../lib/seed'
 import { deleteGestio, newId, saveGestio, saveSettings, useStore } from '../lib/store'
 import type { Gestio } from '../lib/types'
 import { Field, Sheet, useUI } from './ui'
@@ -106,7 +107,8 @@ export function GestionsSheet({ onClose }: { onClose(): void }) {
       id: newId('gestions'),
       name: name.trim(),
       color: COLORS[gestions.length % COLORS.length],
-      order: Math.max(0, ...gestions.map((g) => g.order)) + 1,
+      // «Altres» es queda sempre l'última.
+      order: Math.max(0, ...gestions.filter((g) => g.id !== ALTRES_GESTIO.id).map((g) => g.order)) + 1,
     })
     setName('')
   }
