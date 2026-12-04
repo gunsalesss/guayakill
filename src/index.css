@@ -269,3 +269,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid color-mix(in srgb
 .toast.error { background: #7f1d1d; }
 .toast.error svg { color: #fca5a5; flex-shrink: 0; }
 @keyframes toast-in { from { transform: translate(-50%, 16px); opacity: 0; } }
+
+/* L'import és l'element principal quan s'entra una despesa */
+input.amount-input { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.expense-form-row input.amount-input { flex: 1 1 140px; }

@@ -1,5 +1,5 @@
 import { Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useImperativeHandle, useState, type Ref } from 'react'
 import { euro } from '../lib/format'
 import { useStore } from '../lib/store'
 import type { Expense, PayerId, Settings, When } from '../lib/types'
@@ -72,14 +72,23 @@ export function WhenFields({
  * Costos d'un element: qui ha pagat què. El pare decideix si es desen
  * directament (element existent) o quan es desi l'element nou.
  */
+export type NewExpense = Omit<Expense, 'id' | 'refType' | 'refId' | 'createdAt'>
+
+/** Permet al formulari pare recollir un cost escrit però no afegit. */
+export interface ExpenseDraftHandle {
+  take(): NewExpense | null
+}
+
 export function ExpensesEditor({
   items,
   onAdd,
   onDelete,
+  draftRef,
 }: {
   items: Expense[]
-  onAdd(e: Omit<Expense, 'id' | 'refType' | 'refId' | 'createdAt'>): void
+  onAdd(e: NewExpense): void
   onDelete(id: string): void
+  draftRef?: Ref<ExpenseDraftHandle>
 }) {
   const { settings } = useStore()
   const [concept, setConcept] = useState('')
@@ -89,9 +98,25 @@ export function ExpensesEditor({
   const parsed = Number(amount.replace(',', '.'))
   const valid = amount.trim() !== '' && Number.isFinite(parsed) && parsed > 0
 
+  const draft = (): NewExpense | null =>
+    valid ? { amount: Math.round(parsed * 100) / 100, concept: concept.trim(), paidBy } : null
+
+  // En desar l'element, el cost que hi hagi escrit es guarda encara que no s'hagi premut «Afegir».
+  useImperativeHandle(draftRef, () => ({
+    take() {
+      const d = draft()
+      if (d) {
+        setConcept('')
+        setAmount('')
+      }
+      return d
+    },
+  }))
+
   function add() {
-    if (!valid) return
-    onAdd({ amount: Math.round(parsed * 100) / 100, concept: concept.trim(), paidBy })
+    const d = draft()
+    if (!d) return
+    onAdd(d)
     setConcept('')
     setAmount('')
   }
@@ -119,14 +144,9 @@ export function ExpensesEditor({
         </ul>
       )}
       <div className="expense-form">
-        <input
-          placeholder="Concepte (opcional)"
-          aria-label="Concepte del cost"
-          value={concept}
-          onChange={(e) => setConcept(e.target.value)}
-        />
         <div className="expense-form-row">
           <input
+            className="amount-input"
             inputMode="decimal"
             placeholder="0,00 €"
             aria-label="Import del cost"
@@ -141,6 +161,15 @@ export function ExpensesEditor({
               </option>
             ))}
           </select>
+        </div>
+        <div className="expense-form-row">
+          <input
+            placeholder="Concepte (opcional)"
+            aria-label="Concepte del cost"
+            value={concept}
+            onChange={(e) => setConcept(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && add()}
+          />
           <button type="button" className="btn small" disabled={!valid} onClick={add}>
             Afegir
           </button>
