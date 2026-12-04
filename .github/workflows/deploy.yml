@@ -1,5 +1,5 @@
 # Cada canvi que arriba a main (és a dir, cada PR fusionada) es publica a
-# https://mudanca-guayakill.web.app
+# https://guayakill.web.app (i també a l’adreça antiga, que hi redirigeix)
 name: Deploy
 
 on:

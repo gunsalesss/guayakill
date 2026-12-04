@@ -30,8 +30,8 @@ Google Cloud amb el mateix nom; ho fem tot allà.
      *Crea credencials → ID de client OAuth → Aplicació web*.
    - A **Orígens de JavaScript autoritzats** afegeix:
      - `http://localhost:5180` (per provar-ho a l'ordinador)
-     - `https://EL-TEU-PROJECTE.web.app` i `https://EL-TEU-PROJECTE.firebaseapp.com` (l'app publicada)
-   - A **URI de redirecció autoritzats** afegeix `https://EL-TEU-PROJECTE.web.app/__/auth/handler`
+     - `https://guayakill.web.app` (l'app publicada; si fas servir un altre projecte, la seva adreça `.web.app`)
+   - A **URI de redirecció autoritzats** afegeix `https://guayakill.web.app/__/auth/handler`
      (cal per a l'inici de sessió amb Google, perquè l'app fa servir `web.app` com a domini d'autenticació).
    - Copia l'**ID de client** (acaba en `.apps.googleusercontent.com`).
 
