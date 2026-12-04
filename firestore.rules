@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Les persones autoritzades NO són al codi: es llegeixen del document
+    // config/access (camp `emails`, llista de correus en minúscules), que només
+    // es pot editar des de la consola de Firebase. Mira el README.
+    function isMember() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower()
+          in get(/databases/$(database)/documents/config/access).data.emails;
+    }
+
+    // Dades compartides de la mudança
+    match /{col}/{id} {
+      allow read, write: if isMember()
+        && col in ['meta', 'gestions', 'tasks', 'purchases', 'events', 'expenses'];
+    }
+
+    // Estat de sincronització amb Google Calendar: un document per usuari
+    match /syncState/{uid} {
+      allow read, write: if isMember() && request.auth.uid == uid;
+    }
+
+    // config/* no és accessible des de l'app (cap regla el permet).
+  }
+}
