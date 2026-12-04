@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, X } from 'lucide-react'
+import { AlertCircle, AlertTriangle, Check, X } from 'lucide-react'
 import { createContext, useContext, useEffect, type ReactNode } from 'react'
 import type { DetailRef } from '../lib/types'
 
@@ -73,12 +73,30 @@ export function Sheet({
   )
 }
 
-export function Field({ label, children }: { label: string; children: ReactNode }) {
+export function Field({ label, error, children }: { label: string; error?: ReactNode; children: ReactNode }) {
   return (
     <label className="field">
       <span className="field-label">{label}</span>
       {children}
+      {error !== undefined && <FieldError>{error}</FieldError>}
     </label>
+  )
+}
+
+/**
+ * Missatge petit sota un camp quan el que s'hi ha escrit no té el format que toca.
+ * Queda sempre al DOM (buit si no hi ha error) perquè els lectors de pantalla l'anunciïn.
+ */
+export function FieldError({ id, children }: { id?: string; children?: ReactNode }) {
+  return (
+    <span id={id} className="field-error" aria-live="polite">
+      {children && (
+        <>
+          <AlertCircle size={13} aria-hidden />
+          {children}
+        </>
+      )}
+    </span>
   )
 }
 

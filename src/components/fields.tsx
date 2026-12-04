@@ -1,8 +1,9 @@
 import { Trash2 } from 'lucide-react'
-import { useImperativeHandle, useState, type Ref } from 'react'
-import { euro } from '../lib/format'
+import { useEffect, useImperativeHandle, useState, type Ref } from 'react'
+import { euro, parseAmount, whenError } from '../lib/format'
 import { useStore } from '../lib/store'
 import type { Expense, PayerId, Settings, When } from '../lib/types'
+import { FieldError } from './ui'
 
 export function payerName(settings: Settings, id: PayerId) {
   return id === 'conjunt' ? 'Compte conjunt' : settings.people[id]
@@ -29,6 +30,8 @@ export function WhenFields({
   idPrefix: string
 }) {
   const set = (patch: Partial<When>) => onChange({ ...value, ...patch })
+  const error = whenError(value)
+  const errorId = `${idPrefix}-time-error`
   return (
     <fieldset className="when">
       <legend>{label}</legend>
@@ -58,12 +61,15 @@ export function WhenFields({
           <input
             aria-label={`${label}: hora de fi`}
             type="time"
+            aria-invalid={!!error}
+            aria-describedby={errorId}
             value={value.end ?? ''}
             onChange={(e) => set({ end: e.target.value || undefined })}
           />
-          {!value.start && <span className="muted small">Sense hora = tot el dia</span>}
+          {!value.start && !value.end && <span className="muted small">Sense hora = tot el dia</span>}
         </div>
       )}
+      {value.date && <FieldError id={errorId}>{error}</FieldError>}
     </fieldset>
   )
 }
@@ -84,22 +90,28 @@ export function ExpensesEditor({
   onAdd,
   onDelete,
   draftRef,
+  onInvalidChange,
 }: {
   items: Expense[]
   onAdd(e: NewExpense): void
   onDelete(id: string): void
   draftRef?: Ref<ExpenseDraftHandle>
+  /** Avisa el pare quan l'import escrit no és vàlid, per no deixar desar i perdre'l. */
+  onInvalidChange?(invalid: boolean): void
 }) {
   const { settings } = useStore()
   const [concept, setConcept] = useState('')
   const [amount, setAmount] = useState('')
   const [paidBy, setPaidBy] = useState<PayerId>('p1')
   const total = items.reduce((s, e) => s + e.amount, 0)
-  const parsed = Number(amount.replace(',', '.'))
-  const valid = amount.trim() !== '' && Number.isFinite(parsed) && parsed > 0
+  const parsed = parseAmount(amount)
+  const valid = parsed.value !== undefined
+  const invalid = parsed.error !== undefined
+
+  useEffect(() => onInvalidChange?.(invalid), [invalid, onInvalidChange])
 
   const draft = (): NewExpense | null =>
-    valid ? { amount: Math.round(parsed * 100) / 100, concept: concept.trim(), paidBy } : null
+    parsed.value !== undefined ? { amount: parsed.value, concept: concept.trim(), paidBy } : null
 
   // En desar l'element, el cost que hi hagi escrit es guarda encara que no s'hagi premut «Afegir».
   useImperativeHandle(draftRef, () => ({
@@ -150,6 +162,8 @@ export function ExpensesEditor({
             inputMode="decimal"
             placeholder="0,00 €"
             aria-label="Import del cost"
+            aria-invalid={invalid}
+            aria-describedby="expense-amount-error"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && add()}
@@ -162,6 +176,7 @@ export function ExpensesEditor({
             ))}
           </select>
         </div>
+        <FieldError id="expense-amount-error">{parsed.error}</FieldError>
         <div className="expense-form-row">
           <input
             placeholder="Concepte (opcional)"
